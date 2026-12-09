@@ -592,8 +592,8 @@ export default function AdminPage() {
               placeholder="you@example.com"
             />
             <span className="mt-1 block text-xs text-muted">
-              Added as a calendar invite attendee when someone books. Leave blank
-              to disable.
+              Receives a booking alert email (via Resend). Leave blank to
+              disable. Requires <code>RESEND_API_KEY</code> in Vercel.
             </span>
           </label>
           <label className="block text-sm">

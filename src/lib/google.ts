@@ -304,7 +304,6 @@ export async function createCalendarEvent(input: {
   attendeeEmail: string;
   attendeeName: string;
   additionalGuestEmails?: string[];
-  hostNotifyEmail?: string;
 }) {
   const destination = await getDestinationCalendar();
   if (!destination || destination.googleCalendarId !== input.calendarId) {
@@ -326,15 +325,10 @@ export async function createCalendarEvent(input: {
     .filter((e) => e && e !== primary);
   const uniqueExtras = [...new Set(extras)];
 
-  const hostNotify = input.hostNotifyEmail?.trim().toLowerCase();
-  const attendeeEmails = new Set([primary, ...uniqueExtras]);
   const attendees: Array<{ email: string; displayName?: string }> = [
     { email: input.attendeeEmail, displayName: input.attendeeName },
     ...uniqueExtras.map((email) => ({ email })),
   ];
-  if (hostNotify && !attendeeEmails.has(hostNotify)) {
-    attendees.push({ email: hostNotify });
-  }
 
   let auth;
   try {

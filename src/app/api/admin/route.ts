@@ -14,6 +14,7 @@ import {
   updateCalendarPrefs,
   updateHostSettings,
 } from "@/lib/db";
+import { sendHostBookingEmail } from "@/lib/email";
 import { adminGoogleErrorMessage } from "@/lib/errors";
 import {
   createCalendarEvent,
@@ -155,9 +156,32 @@ export async function PUT(request: Request) {
         attendeeEmail: pending.guestEmail,
         attendeeName: pending.guestName,
         additionalGuestEmails: pending.guestEmails,
-        hostNotifyEmail: notifyEmail || undefined,
       });
       await markPendingBookingFulfilled(pending.id, event.id ?? null);
+      if (notifyEmail) {
+        try {
+          const hangoutLink =
+            event.hangoutLink ??
+            event.conferenceData?.entryPoints?.find(
+              (e) => e.entryPointType === "video",
+            )?.uri;
+          await sendHostBookingEmail({
+            to: notifyEmail,
+            guestName: pending.guestName,
+            guestEmail: pending.guestEmail,
+            guestEmails: pending.guestEmails,
+            notes: pending.notes,
+            summary: pending.summary,
+            start: new Date(pending.startIso),
+            end: new Date(pending.endIso),
+            timezone: pending.timezone,
+            hangoutLink,
+            htmlLink: event.htmlLink,
+          });
+        } catch (err) {
+          console.error("Failed to send host email for pending booking", err);
+        }
+      }
     }
 
     let refreshAccountErrors: { id: number; email: string; message: string }[] =
