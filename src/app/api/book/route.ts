@@ -6,6 +6,7 @@ import {
   getDestinationCalendar,
   insertPendingBooking,
 } from "@/lib/db";
+import { sendHostBookingEmail } from "@/lib/email";
 import { GoogleAccountAuthError, isGoogleAuthFailure } from "@/lib/errors";
 import { createCalendarEvent, queryFreeBusy } from "@/lib/google";
 import { generateOpenSlots, getDayBounds } from "@/lib/slots";
@@ -40,6 +41,16 @@ function bookingSuccessResponse(input: {
     timezone: input.settings.timezone,
     hostName: input.settings.hostName,
   });
+}
+
+async function notifyHostSafe(input: Parameters<typeof sendHostBookingEmail>[0]) {
+  if (!input.to.trim()) return;
+  try {
+    await sendHostBookingEmail(input);
+  } catch (err) {
+    // Booking already succeeded; don't fail the guest over host email issues.
+    console.error("Failed to send host booking notification", err);
+  }
 }
 
 export async function POST(request: Request) {
@@ -110,6 +121,18 @@ export async function POST(request: Request) {
         description,
         timezone: settings.timezone,
       });
+      await notifyHostSafe({
+        to: notifyEmail,
+        guestName: body.name,
+        guestEmail: body.email,
+        guestEmails,
+        notes: body.notes,
+        summary,
+        start,
+        end,
+        timezone: settings.timezone,
+        pending: true,
+      });
       return bookingSuccessResponse({ settings, start, end, pending: true });
     }
 
@@ -124,13 +147,26 @@ export async function POST(request: Request) {
         attendeeEmail: body.email,
         attendeeName: body.name,
         additionalGuestEmails: guestEmails,
-        hostNotifyEmail: notifyEmail || undefined,
       });
 
       const hangoutLink =
         event.hangoutLink ??
         event.conferenceData?.entryPoints?.find((e) => e.entryPointType === "video")
           ?.uri;
+
+      await notifyHostSafe({
+        to: notifyEmail,
+        guestName: body.name,
+        guestEmail: body.email,
+        guestEmails,
+        notes: body.notes,
+        summary,
+        start,
+        end,
+        timezone: settings.timezone,
+        hangoutLink,
+        htmlLink: event.htmlLink,
+      });
 
       return bookingSuccessResponse({
         settings,
@@ -158,6 +194,18 @@ export async function POST(request: Request) {
           summary,
           description,
           timezone: settings.timezone,
+        });
+        await notifyHostSafe({
+          to: notifyEmail,
+          guestName: body.name,
+          guestEmail: body.email,
+          guestEmails,
+          notes: body.notes,
+          summary,
+          start,
+          end,
+          timezone: settings.timezone,
+          pending: true,
         });
         return bookingSuccessResponse({ settings, start, end, pending: true });
       }

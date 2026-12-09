@@ -21,6 +21,8 @@ Fill in `.env`:
 | `SESSION_SECRET` | 32+ chars; admin cookie |
 | `ADMIN_PASSWORD` | Password for `/admin` |
 | `NEXT_PUBLIC_APP_URL` | Public base URL |
+| `RESEND_API_KEY` | Sends you an email when someone books (free at [resend.com](https://resend.com)) |
+| `EMAIL_FROM` | Optional From header (defaults to `Calendar Booker <onboarding@resend.dev>`) |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | **Required on Vercel** — persistent DB for OAuth tokens & settings |
 
 2. **Google Cloud**
@@ -41,6 +43,7 @@ Set these for the **Production** environment (not localhost values from `.env.ex
 |----------|-------|
 | `NEXT_PUBLIC_APP_URL` | `https://www.chrismorell.xyz` |
 | `GOOGLE_REDIRECT_URI` | `https://www.chrismorell.xyz/api/auth/google/callback` |
+| `RESEND_API_KEY` | From [resend.com](https://resend.com) (sign up with `ctmorell@gmail.com`) |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | From Turso |
 | `TOKEN_ENCRYPTION_KEY` | Same stable value — never rotate without reconnecting Google |
 
@@ -72,7 +75,7 @@ npm run dev
 
 Availability uses Google Calendar `freebusy` on every conflict calendar, then filters your weekly windows. If Google is temporarily unavailable, guests still see times from your weekly hours (one dead account cannot brick the page).
 
-Booking creates an event (with Meet link) on the destination calendar and invites the guest. Your **Notify email** (default `ctmorell@gmail.com`) is added as a calendar attendee so you receive the invite too.
+Booking creates an event (with Meet link) on the destination calendar and invites the guest. It also emails your **Notify email** (default `ctmorell@gmail.com`) via Resend with guest details, time, notes, and Meet link. (Google does not email the calendar owner when they create the event, so a calendar invite alone is not enough.)
 
 If Google is down when someone books, the guest still gets confirmation and the booking is queued in **Pending bookings** in `/admin`. Reconnect Google and click **Send invite**.
 
